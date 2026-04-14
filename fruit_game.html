@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catch the Fruits Game</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #87ceeb;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+    text-align: center;
+  }
+  canvas {
+    background: #f0f0f0;
+    display: block;
+    margin: 20px auto;
+    border: 3px solid #333;
+  }
+  h1 {
+    color: #333;
+  }
+</style>
+</head>
+<body>
+  <h1>🍎 Catch the Fruits 🍌</h1>
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const basket = {
+      x: canvas.width / 2 - 40,
+      y: canvas.height - 60,
+      width: 80,
+      height: 20,
+      speed: 7,
+      dx: 0
+    };
+
+    let fruits = [];
+    let score = 0;
+    let missed = 0;
+    let gameOver = false;
+
+    function drawBasket() {
+      ctx.fillStyle = "#8B4513";
+      ctx.fillRect(basket.x, basket.y, basket.width, basket.height);
+    }
+
+    function drawFruits() {
+      ctx.fillStyle = "red";
+      fruits.forEach(fruit => {
+        ctx.beginPath();
+        ctx.arc(fruit.x, fruit.y, fruit.radius, 0, Math.PI * 2);
+        ctx.fillStyle = fruit.color;
+        ctx.fill();
+        ctx.closePath();
+      });
+    }
+
+    function createFruit() {
+      const x = Math.random() * (canvas.width - 20) + 10;
+      const radius = 10 + Math.random() * 5;
+      const color = ["red", "orange", "yellow", "green", "purple"][Math.floor(Math.random() * 5)];
+      const speed = 2 + Math.random() * 3;
+      fruits.push({ x, y: 0, radius, color, speed });
+    }
+
+    function moveFruits() {
+      fruits.forEach((fruit, index) => {
+        fruit.y += fruit.speed;
+        if (fruit.y + fruit.radius > canvas.height) {
+          fruits.splice(index, 1);
+          missed++;
+          if (missed >= 3) gameOver = true;
+        }
+      });
+    }
+
+    function checkCatch() {
+      fruits.forEach((fruit, index) => {
+        if (
+          fruit.y + fruit.radius >= basket.y &&
+          fruit.x >= basket.x &&
+          fruit.x <= basket.x + basket.width
+        ) {
+          fruits.splice(index, 1);
+          score++;
+        }
+      });
+    }
+
+    function drawScore() {
+      ctx.font = "18px Arial";
+      ctx.fillStyle = "#333";
+      ctx.fillText(`Score: ${score}`, 10, 20);
+      ctx.fillText(`Missed: ${missed}`, 310, 20);
+    }
+
+    function moveBasket() {
+      basket.x += basket.dx;
+
+      if (basket.x < 0) basket.x = 0;
+      if (basket.x + basket.width > canvas.width) basket.x = canvas.width - basket.width;
+    }
+
+    function update() {
+      if (gameOver) {
+        ctx.fillStyle = "rgba(0,0,0,0.5)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "white";
+        ctx.font = "30px Arial";
+        ctx.fillText("Game Over!", 120, 300);
+        ctx.font = "20px Arial";
+        ctx.fillText(`Final Score: ${score}`, 140, 340);
+        return;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBasket();
+      drawFruits();
+      drawScore();
+
+      moveBasket();
+      moveFruits();
+      checkCatch();
+
+      requestAnimationFrame(update);
+    }
+
+    function keyDown(e) {
+      if (e.key === "ArrowRight") {
+        basket.dx = basket.speed;
+      } else if (e.key === "ArrowLeft") {
+        basket.dx = -basket.speed;
+      }
+    }
+
+    function keyUp(e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        basket.dx = 0;
+      }
+    }
+
+    document.addEventListener("keydown", keyDown);
+    document.addEventListener("keyup", keyUp);
+
+    // Generate new fruits periodically
+    setInterval(() => {
+      if (!gameOver) createFruit();
+    }, 800);
+
+    update();
+  </script>
+</body>
+</html>
